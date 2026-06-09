@@ -1,0 +1,28 @@
+-- Stage 2 — Feature Engineering in SQL
+-- =====================================
+-- Goal: transform the raw table into ML-ready features using SQL, NOT pandas.
+-- This is the part that makes you look different from a typical ML candidate.
+--
+-- POINTERS (write the queries yourself):
+--
+-- 1. Simple derived features
+--    - Bucket `age` into bands (e.g. <25, 25-40, 40-60, 60+) with CASE WHEN.
+--    - Encode the target (income >50K -> 1, else 0).
+--
+-- 2. Aggregate features with window functions  <-- the differentiator
+--    - Average hours-per-week per occupation:
+--        AVG(hours_per_week) OVER (PARTITION BY occupation)
+--    - How far is each person from their occupation's average? (their value minus
+--      the windowed average). Most ML engineers wouldn't think to do this in SQL.
+--    - A rank of capital_gain within each education level (RANK() OVER (...)).
+--
+-- 3. Governance question to answer in your README/notes:
+--    - WHY is doing this in SQL better for governance than pandas?
+--      (hint: the transformation logic is inspectable, version-controlled, and
+--       reproducible by anyone with DB access — not buried in a notebook's memory)
+--
+-- Write a SELECT that returns one row per person with all engineered features.
+-- Stage 3 will run this query and pull the result into pandas.
+
+-- TODO: your feature-engineering SELECT here
+SELECT 'replace me' AS todo;

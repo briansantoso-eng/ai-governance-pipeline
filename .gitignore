@@ -1,0 +1,26 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Data & database artifacts (don't commit raw data or the DB)
+data/*
+!data/.gitkeep
+db/*
+!db/.gitkeep
+
+# Generated reports
+reports/*
+!reports/.gitkeep
+
+# Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
