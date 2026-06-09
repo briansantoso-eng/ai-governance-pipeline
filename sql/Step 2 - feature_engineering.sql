@@ -25,4 +25,44 @@
 -- Stage 3 will run this query and pull the result into pandas.
 
 -- TODO: your feature-engineering SELECT here
-SELECT 'replace me' AS todo;
+SELECT
+    -- pass through columns later stages need
+    age,
+    occupation,
+    education,
+    sex,
+    race,
+    "hours-per-week",
+    "capital-gain",
+
+    -- (1) bucket age into bands
+    CASE
+        WHEN age < 25 THEN '<25'
+        WHEN age < 40 THEN '25-40'
+        WHEN age < 60 THEN '40-60'
+        ELSE '60+'
+    END AS age_band,
+
+    -- (2) encode target: 1 if over 50K, else 0  (LIKE pattern handles the trailing dot)
+    CASE WHEN income LIKE '>50K%' THEN 1 ELSE 0 END AS income_label,
+
+
+    -- (3) average hours-per-week for this person's occupation
+    AVG("hours-per-week") OVER (PARTITION BY occupation) AS occ_avg_hours,
+
+    -- (4) how far this person is from their occupation's average
+    "hours-per-week" - AVG("hours-per-week") OVER (PARTITION BY occupation)
+        AS hours_vs_occ_avg,
+
+    -- (5) rank capital-gain within each education level (highest = rank 1)
+    RANK() OVER (PARTITION BY education ORDER BY "capital-gain" DESC)
+        AS capgain_rank_in_education
+
+    
+
+-- (6) clean data to remove '?' and 'NaN' files
+FROM raw_data
+WHERE TRIM(occupation) != '?'
+  AND TRIM(workclass) != '?'
+  AND TRIM("native-country") != '?';
+

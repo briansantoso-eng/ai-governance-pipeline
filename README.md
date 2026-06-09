@@ -21,11 +21,11 @@ documented model card. That governance layer is the differentiator.
 
 | Stage | Script | What it does |
 |-------|--------|--------------|
-| 1 | `src/ingest.py` | Load dataset → write to SQL with an audit-friendly schema |
-| 2 | `sql/feature_engineering.sql` | Build ML features in SQL (window functions, aggregates) |
-| 3 | `src/train.py` | Train a classifier, log every prediction + metadata to SQL |
-| 4 | `src/monitor.py` | Query predictions → flag drift + demographic bias |
-| 5 | `src/generate_model_card.py` | Pull stats from SQL → emit `MODEL_CARD.md` |
+| 1 | `src/Step 1 - ingest.py` | Load dataset → write to SQL with an audit-friendly schema |
+| 2 | `sql/Step 2 - feature_engineering.sql` | Build ML features in SQL (window functions, aggregates) |
+| 3 | `src/Step 3 - train.py` | Train a classifier, log every prediction + metadata to SQL |
+| 4 | `src/Step 4 - monitor.py` | Query predictions → flag drift + demographic bias |
+| 5 | `src/Step 5 - generate_model_card.py` | Pull stats from SQL → emit `MODEL_CARD.md` |
 
 ## Dataset
 
@@ -39,7 +39,7 @@ the bias analysis in Stage 4 meaningful.
 python -m venv .venv
 .venv\Scripts\activate      # Windows PowerShell
 pip install -r requirements.txt
-python src/ingest.py
+python "src/Step 1 - ingest.py"
 ```
 
 ## Repo layout
