@@ -39,8 +39,9 @@ Governance you only trust when it's bad news is governance worth having.
 | 1 | `src/Step 1 - ingest.py` | Load dataset → write to SQL with an audit-friendly schema |
 | 2 | `sql/Step 2 - feature_engineering.sql` | Build ML features in SQL (window functions, aggregates) + clean missing data |
 | 3 | `src/Step 3 - train.py` | Train a classifier, log every prediction + metadata to SQL |
-| 4 | `src/Step 4 - monitor.py` | Query predictions → flag demographic bias (drift: see roadmap) |
+| 4 | `src/Step 4 - monitor.py` | Query predictions → flag demographic bias, write verdict to `bias_flags` |
 | 5 | `src/Step 5 - generate_model_card.py` | Pull stats from SQL → emit `MODEL_CARD.md` |
+| 6 | `src/Step 6 - drift.py` | Score a shifted population as a new batch → detect data drift with `evidently` |
 
 > Files are run as standalone scripts (the `Step N - ` names contain spaces, so
 > they're executed, not imported): `python "src/Step 1 - ingest.py"`.
@@ -160,6 +161,28 @@ The takeaway isn't "fix the model." It's that the pipeline **surfaced, quantifie
 and permanently recorded** a real fairness problem — exactly the evidence a regulator
 would demand, produced automatically.
 
+### Drift: catching a shifting world (Stage 6)
+
+Bias is a snapshot; **drift** is the movie. Stage 6 simulates a realistic scenario —
+*"six months after launch, the applicant pool has aged and works longer hours"* — by
+scoring a deliberately skewed population as a second batch, then using `evidently` to
+compare it against the launch baseline:
+
+| feature | drift score | threshold | verdict |
+|---------|-------------|-----------|---------|
+| `confidence` | 0.254 | 0.10 | **DRIFT** |
+| `age_band` | 0.229 | 0.10 | **DRIFT** |
+| `prediction` | 0.073 | 0.10 | ok |
+| `sex` | 0.048 | 0.10 | ok |
+| `race` | 0.019 | 0.10 | ok |
+
+The monitor **caught the aging population** (the `<25` share collapsed 16%→4%, `60+`
+tripled 7%→23%) and the resulting shift in the model's confidence — while correctly
+*not* false-alarming on `sex`/`race`, which didn't move. That selectivity is the
+point: a monitor that flags everything is as useless as one that flags nothing. The
+schema makes this possible — every prediction carries a `run_id`/`batch_id`, so any
+two points in time are directly comparable.
+
 ---
 
 ## Dataset
@@ -181,6 +204,7 @@ python "src/Step 0 - exploration.py"       # (optional) inspect what landed
 python "src/Step 3 - train.py"             # train + log predictions
 python "src/Step 4 - monitor.py"           # bias check → bias_flags
 python "src/Step 5 - generate_model_card.py"   # write MODEL_CARD.md
+python "src/Step 6 - drift.py"             # drifted batch → evidently report
 ```
 
 ## Repo layout
@@ -198,7 +222,11 @@ ai-governance-pipeline/
 
 ## Roadmap
 
-- **Drift detection** (the second half of Stage 4): re-run training to create a
-  second `run_id`, then compare feature distributions across batches with
-  `evidently`, saving an HTML report to `reports/`. The schema already supports it —
-  every row carries a `batch_id`/`run_id` to compare against.
+- **Persist & version the model** — Stage 6 retrains to score the drifted batch;
+  a production version would `joblib`-dump the trained model (tagged by
+  `model_version`) so scoring is decoupled from training.
+- **Record drift verdicts to SQL** — bias flags land in `bias_flags`; drift results
+  currently live only in the HTML report. A `drift_flags` table would close that
+  audit loop the same way.
+- **Schedule monitoring** — run Stages 4 and 6 on a cron against fresh batches so
+  bias/drift are tracked continuously, not just once.
